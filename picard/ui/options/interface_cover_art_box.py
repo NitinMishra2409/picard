@@ -24,7 +24,11 @@ from typing import ClassVar
 
 from picard.config import get_config
 from picard.extension_points.options_pages import register_options_page
-from picard.i18n import N_
+from picard.i18n import (
+    N_,
+    gettext as _,
+)
+from picard.options import CoverArtBoxBackground
 
 from picard.ui.forms.ui_options_interface_cover_art_box import (
     Ui_InterfaceCoverArtBoxOptionsPage,
@@ -44,6 +48,7 @@ class InterfaceCoverArtBoxOptionsPage(OptionsPage):
     HELP_URL = "/config/options_interface_coverart_box.html"
 
     OPTIONS: ClassVar[PageOptionConfigs] = {
+        'cover_art_box_background': {'widgets': ['cover_art_box_background']},
         'show_cover_art_details': {'widgets': ['cb_show_cover_art_details']},
         'show_cover_art_details_type': {'widgets': ['cb_show_cover_art_details_type']},
         'show_cover_art_details_filesize': {'widgets': ['cb_show_cover_art_details_filesize']},
@@ -55,9 +60,14 @@ class InterfaceCoverArtBoxOptionsPage(OptionsPage):
         super().__init__(parent=parent)
         self.ui = Ui_InterfaceCoverArtBoxOptionsPage()
         self.ui.setupUi(self)
+        self.ui.cover_art_box_background.addItem(_("CD placeholder"), CoverArtBoxBackground.CD)
+        self.ui.cover_art_box_background.addItem(_("Transparent (window color)"), CoverArtBoxBackground.TRANSPARENT)
 
     def load(self):
         config = get_config()
+        index = self.ui.cover_art_box_background.findData(config.setting['cover_art_box_background'])
+        # An unknown stored value falls back to the default
+        self.ui.cover_art_box_background.setCurrentIndex(max(index, 0))
         self.ui.cb_show_cover_art_details.setChecked(config.setting['show_cover_art_details'])
         self.ui.cb_show_cover_art_details_type.setChecked(config.setting['show_cover_art_details_type'])
         self.ui.cb_show_cover_art_details_filesize.setChecked(config.setting['show_cover_art_details_filesize'])
@@ -66,6 +76,7 @@ class InterfaceCoverArtBoxOptionsPage(OptionsPage):
 
     def save(self):
         config = get_config()
+        config.setting['cover_art_box_background'] = self.ui.cover_art_box_background.currentData()
         config.setting['show_cover_art_details'] = self.ui.cb_show_cover_art_details.isChecked()
         config.setting['show_cover_art_details_type'] = self.ui.cb_show_cover_art_details_type.isChecked()
         config.setting['show_cover_art_details_filesize'] = self.ui.cb_show_cover_art_details_filesize.isChecked()

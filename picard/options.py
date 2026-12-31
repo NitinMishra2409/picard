@@ -113,6 +113,16 @@ class FileDoubleClickAction(str, Enum):
         return self.value
 
 
+class CoverArtBoxBackground(str, Enum):
+    """What shows behind cover art that does not fill the whole thumbnail."""
+
+    CD = 'cd'  # the CD of the placeholder, dimmed
+    TRANSPARENT = 'transparent'  # nothing, the window shows through
+
+    def __str__(self):
+        return self.value
+
+
 def make_default_toolbar_layout():
     for e in DEFAULT_TOOLBAR_LAYOUT:
         if e == '-':
@@ -637,6 +647,13 @@ BoolOption(
     'session_safe_restore',
     True,
     title=N_("No auto-matching on load"),
+    in_profile=True,
+)
+Option(
+    'setting',
+    'cover_art_box_background',
+    CoverArtBoxBackground.CD,
+    title=N_("Background behind cover art"),
     in_profile=True,
 )
 BoolOption('setting', 'show_cover_art_details', False, title=N_("Show cover art details in view"), in_profile=True)

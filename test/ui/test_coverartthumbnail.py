@@ -23,7 +23,12 @@ from PyQt6 import (
     QtGui,
 )
 
+from picard.config import (
+    Option,
+    get_config,
+)
 from picard.const import MAX_COVERS_TO_STACK
+from picard.options import CoverArtBoxBackground
 
 import pytest
 
@@ -32,6 +37,20 @@ from picard.ui.coverartbox.coverartthumbnail import COVERART_WIDTH
 
 # Area of the thumbnail inside of the frame
 COVER_AREA = QtCore.QRect(1, 1, COVERART_WIDTH, COVERART_WIDTH)
+
+
+# Color of the outline drawn around covers with the transparent style
+OUTLINE_COLOR = '#aa808080'
+
+
+def _set_background(style):
+    get_config().setting['cover_art_box_background'] = style
+
+
+@pytest.fixture(autouse=True)
+def transparent_background():
+    """Most of these tests are about the transparent style, the CD style is tested explicitly."""
+    _set_background(CoverArtBoxBackground.TRANSPARENT)
 
 
 def _cover(width, height, color='red', border=0):
@@ -200,3 +219,68 @@ def test_outline_equally_thick_on_all_sides(thumbnail, pixel_ratio, cover_size) 
         start = line.index('#aa808080')
         assert line[start : start + len(expected)] == expected
         assert line.count('#00000000') == len(line) - len(expected)
+
+
+def test_cd_background_is_the_default() -> None:
+    assert Option.get_default('setting', 'cover_art_box_background') == CoverArtBoxBackground.CD
+
+
+@pytest.mark.parametrize('cover_args', [(300, 500), (500, 300)], ids=['portrait', 'landscape'])
+def test_cd_background_shows_placeholder_in_gaps(thumbnail, cover_args) -> None:
+    _set_background(CoverArtBoxBackground.CD)
+
+    def render():
+        return thumbnail.decorate_cover(_cover(*cover_args))
+
+    assert render().toImage() != _render_with_changed_placeholder(thumbnail, render)
+
+
+def test_cd_background_has_no_outline(thumbnail) -> None:
+    _set_background(CoverArtBoxBackground.CD)
+    image = thumbnail.decorate_cover(_cover(300, 500)).toImage()
+    left = COVER_AREA.left() + (COVERART_WIDTH - 300 * COVERART_WIDTH // 500) // 2
+    # The pixel just outside of the cover is the dimmed placeholder, not the outline
+    assert _colors(image, [(left - 1, COVER_AREA.center().y())]) != [OUTLINE_COLOR]
+    _set_background(CoverArtBoxBackground.TRANSPARENT)
+    image = thumbnail.decorate_cover(_cover(300, 500)).toImage()
+    assert _colors(image, [(left - 1, COVER_AREA.center().y())]) == [OUTLINE_COLOR]
+
+
+def test_cd_background_shows_lower_cover_in_gaps_of_cover_stack(thumbnail) -> None:
+    def lower_cover_pixels(upper_cover):
+        image = thumbnail.render_cover_stack([upper_cover, _cover(500, 500, 'blue')], True).toImage()
+        changed = thumbnail.render_cover_stack([upper_cover, _cover(500, 500, 'magenta')], True).toImage()
+        return _changed_pixels(image, changed)
+
+    _set_background(CoverArtBoxBackground.CD)
+    behind_square_cover = lower_cover_pixels(_cover(500, 500))
+    assert len(lower_cover_pixels(_cover(300, 500))) > len(behind_square_cover)
+
+
+class _CoverStub:
+    """Minimal image object for `set_data()`."""
+
+    def __init__(self, width, height):
+        pixmap = _cover(width, height)
+        buffer = QtCore.QBuffer()
+        buffer.open(QtCore.QIODevice.OpenModeFlag.WriteOnly)
+        pixmap.save(buffer, 'PNG')
+        self.data = bytes(buffer.data())
+
+    def types_as_string(self):
+        return 'front'
+
+
+def test_background_style_is_part_of_the_cache_key(thumbnail) -> None:
+    image = _CoverStub(300, 500)
+    thumbnail.set_data([image], force=True)
+    transparent = thumbnail.pixmap().toImage()
+
+    _set_background(CoverArtBoxBackground.CD)
+    thumbnail.set_data([image], force=True)
+    assert thumbnail.pixmap().toImage() != transparent
+
+    # Back to the first style, the cached rendering is used again
+    _set_background(CoverArtBoxBackground.TRANSPARENT)
+    thumbnail.set_data([image], force=True)
+    assert thumbnail.pixmap().toImage() == transparent

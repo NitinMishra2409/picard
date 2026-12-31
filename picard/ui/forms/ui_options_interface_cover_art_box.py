@@ -1,6 +1,6 @@
 # Form implementation generated from reading ui file 'ui/options_interface_cover_art_box.ui'
 #
-# Created by: PyQt6 UI code generator 6.9.1
+# Created by: PyQt6 UI code generator 6.12.1
 #
 # Automatically generated - do not edit.
 # Use `python setup.py build_ui` to update it.
@@ -22,6 +22,17 @@ class Ui_InterfaceCoverArtBoxOptionsPage(object):
         self.vboxlayout.setContentsMargins(9, 9, 9, 9)
         self.vboxlayout.setSpacing(6)
         self.vboxlayout.setObjectName("vboxlayout")
+        self.cover_art_box_background_label = QtWidgets.QLabel(parent=InterfaceCoverArtBoxOptionsPage)
+        self.cover_art_box_background_label.setObjectName("cover_art_box_background_label")
+        self.vboxlayout.addWidget(self.cover_art_box_background_label)
+        self.cover_art_box_background_layout = QtWidgets.QHBoxLayout()
+        self.cover_art_box_background_layout.setObjectName("cover_art_box_background_layout")
+        self.cover_art_box_background = QtWidgets.QComboBox(parent=InterfaceCoverArtBoxOptionsPage)
+        self.cover_art_box_background.setObjectName("cover_art_box_background")
+        self.cover_art_box_background_layout.addWidget(self.cover_art_box_background)
+        spacerItem = QtWidgets.QSpacerItem(40, 20, QtWidgets.QSizePolicy.Policy.Expanding, QtWidgets.QSizePolicy.Policy.Minimum)
+        self.cover_art_box_background_layout.addItem(spacerItem)
+        self.vboxlayout.addLayout(self.cover_art_box_background_layout)
         self.cb_show_cover_art_details = QtWidgets.QGroupBox(parent=InterfaceCoverArtBoxOptionsPage)
         self.cb_show_cover_art_details.setCheckable(True)
         self.cb_show_cover_art_details.setChecked(False)
@@ -41,13 +52,16 @@ class Ui_InterfaceCoverArtBoxOptionsPage(object):
         self.cb_show_cover_art_details_mimetype.setObjectName("cb_show_cover_art_details_mimetype")
         self.cover_art_details_layout.addWidget(self.cb_show_cover_art_details_mimetype)
         self.vboxlayout.addWidget(self.cb_show_cover_art_details)
-        spacerItem = QtWidgets.QSpacerItem(20, 40, QtWidgets.QSizePolicy.Policy.Minimum, QtWidgets.QSizePolicy.Policy.Expanding)
-        self.vboxlayout.addItem(spacerItem)
+        spacerItem1 = QtWidgets.QSpacerItem(20, 40, QtWidgets.QSizePolicy.Policy.Minimum, QtWidgets.QSizePolicy.Policy.Expanding)
+        self.vboxlayout.addItem(spacerItem1)
+        self.cover_art_box_background_label.setBuddy(self.cover_art_box_background)
 
         self.retranslateUi(InterfaceCoverArtBoxOptionsPage)
         QtCore.QMetaObject.connectSlotsByName(InterfaceCoverArtBoxOptionsPage)
 
     def retranslateUi(self, InterfaceCoverArtBoxOptionsPage):
+        self.cover_art_box_background_label.setText(_("Background behind cover art:"))
+        self.cover_art_box_background.setToolTip(_("Shown in the gaps around cover art that is not square"))
         self.cb_show_cover_art_details.setTitle(_("Show cover art details in cover art view"))
         self.cb_show_cover_art_details_type.setText(_("Show type (front, back, etc.)"))
         self.cb_show_cover_art_details_filesize.setText(_("Show file size"))

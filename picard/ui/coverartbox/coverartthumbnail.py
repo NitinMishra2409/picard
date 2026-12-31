@@ -224,27 +224,33 @@ class CoverArtThumbnail(ActiveLabel):
     def decorate_cover(self, pixmap, background=QtCore.Qt.GlobalColor.transparent):
         offx = offy = 1
         w = h = COVERART_WIDTH
+        ratio = self.pixel_ratio
+        # Everything is done in device pixels: with a fractional pixel ratio,
+        # logical coordinates do not fall on whole pixels, and the cleared
+        # area, the cover and its outline would not line up.
         cover = QtGui.QPixmap(self.shadow)
-        cover.setDevicePixelRatio(self.pixel_ratio)
+        cover.setDevicePixelRatio(1)
+        area = QtCore.QRect(
+            QtCore.QPoint(round(offx * ratio), round(offy * ratio)),
+            QtCore.QSize(*self.scaled(w, h)),
+        )
         pixmap = pixmap.scaled(
-            *self.scaled(w, h),
+            area.size(),
             QtCore.Qt.AspectRatioMode.KeepAspectRatio,
             QtCore.Qt.TransformationMode.SmoothTransformation,
         )
-        pixmap.setDevicePixelRatio(self.pixel_ratio)
         painter = QtGui.QPainter(cover)
-        # Use device pixels, so that the cleared area, the cover and its outline fit together on fractional pixel ratios
-        ratio = pixmap.devicePixelRatio()
-        painter.scale(1 / ratio, 1 / ratio)
         # Clear the placeholder under the cover area; the frame and shadow around it are kept
-        cover_area = QtCore.QRect((QtCore.QPointF(offx, offy) * ratio).toPoint(), QtCore.QSize(*self.scaled(w, h)))
         painter.setCompositionMode(QtGui.QPainter.CompositionMode.CompositionMode_Source)
-        painter.fillRect(cover_area, background)
+        painter.fillRect(area, background)
         painter.setCompositionMode(QtGui.QPainter.CompositionMode.CompositionMode_SourceOver)
-        # The scaled cover can be slightly larger than the area because of rounding
-        x = offx + max(0, (w - pixmap.width() / ratio) // 2)
-        y = offy + max(0, (h - pixmap.height() / ratio) // 2)
-        cover_rect = QtCore.QRect((QtCore.QPointF(x, y) * ratio).toPoint(), pixmap.size())
+        # Center the cover in the area. Rounding can make it larger than the
+        # area by a pixel, then it is aligned to the top left corner instead.
+        cover_rect = QtCore.QRect(QtCore.QPoint(), pixmap.size())
+        cover_rect.translate(
+            area.left() + max(0, (area.width() - pixmap.width()) // 2),
+            area.top() + max(0, (area.height() - pixmap.height()) // 2),
+        )
         painter.drawPixmap(cover_rect, pixmap)
         # Outline the cover, so that its edge stays visible even if the image has dark borders
         line_width = max(1, round(ratio))
@@ -252,6 +258,7 @@ class CoverArtThumbnail(ActiveLabel):
         painter.setPen(QtGui.QPen(QtGui.QColor(128, 128, 128, 170), line_width))
         painter.drawRect(QtCore.QRectF(cover_rect).adjusted(-margin, -margin, margin, margin))
         painter.end()
+        cover.setDevicePixelRatio(ratio)
         return cover
 
     def render_cover_stack(self, data, has_common_images):
